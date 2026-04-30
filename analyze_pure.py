@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Milestone A — stdlib CSV + shared analysis core (no pandas/polars)."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]  # Task_02_Descriptive_Stats
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from election_analysis.config import DEFAULT_CSV_PATH, milestone_a_group_specs
+from election_analysis.contract import normalize_for_compare
+from election_analysis.stdlib_impl.pipeline import analyze_csv_path
+
+
+def _json_default(o: object) -> object:
+    if isinstance(o, float) and (math.isnan(o) or math.isinf(o)):
+        return None
+    raise TypeError(f"not JSON serializable: {type(o)}")
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description="Analyze CSV using stdlib loader + shared stats.")
+    p.add_argument(
+        "csv_path",
+        nargs="?",
+        default=str(DEFAULT_CSV_PATH),
+        type=Path,
+        help="Path to CSV (Milestone B: required positional; default is Milestone A sample).",
+    )
+    p.add_argument("--out", type=Path, default=None, help="Write canonical JSON to this path.")
+    args = p.parse_args()
+    payload = analyze_csv_path(args.csv_path, milestone_a_group_specs())
+    normalized = normalize_for_compare(payload)
+    text = json.dumps(normalized, sort_keys=True, ensure_ascii=False, default=_json_default)
+    if args.out:
+        args.out.write_text(text + "\n", encoding="utf-8")
+    else:
+        print(text)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
